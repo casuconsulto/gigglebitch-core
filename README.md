@@ -3,10 +3,12 @@
 the python glitch engine, as an installable package: 29 effects,
 20 blends, 4 detectors, 16 shipped ascii palettes, 77 shipped
 presets (69 `.glitch` files + 8 builtins), and the dsl that ties
-them together — one line = one layer, max 20 layers.
+them together — one line = one layer, max 20 layers. twenty layers
+of damage, stacked like a wedding cake at a demolition derby.
 
 the api (gigglebitch repo) and the discord bot (gigglebitch-bot
-repo) both consume this package; neither vendors it any more.
+repo) both consume this package; neither vendors it any more. one
+engine, two mouths, no more copy-pasted organs.
 
 ## install
 
@@ -34,6 +36,8 @@ pipeline.run(img).save("out.png")
 
 determinism: the engine derives each step's rng from `hash()`, so
 set `PYTHONHASHSEED=0` for byte-identical renders across restarts.
+without it, the same incantation summons a slightly different demon
+every run, which is fun until you are trying to prove a test.
 
 ## rust core + sidecar
 
@@ -42,20 +46,23 @@ the engine core is also implemented in rust
 `specs/rust-engine-core-design.md`), and served as its own process
 by the standalone renderer (`src/bin/gigglebitch-renderer.rs`,
 `systemd/gigglebitch-renderer.service`). both are live via env
-flags; python remains the default when neither flag is set:
+flags; python remains the default when neither flag is set — the
+original engine keeps the throne until explicitly deposed:
 
 - `GIGGLE_RUST_CORE=1` — renders go through the in-process rust
   extension (the rust core adds 8 glitché-parity effects —
   `grayscale`, `pixelate`, `rotate`, `mirror`, `lcd`, `polygon`,
   `noise`, `scan` — that raise a clean rust-only error on the
-  python path).
+  python path, rather than pretending).
 - `GIGGLE_RENDERER_URL=http://127.0.0.1:18081` — renders go through
   the sidecar first, falling back to the in-process extension and
-  then the python engine on fast failures.
+  then the python engine on fast failures. three engines deep, and
+  the fallbacks fall back gracefully.
 
 the rust extension stays a separate maturin project
 (distribution `gigglebitch-core`, module `gigglebitch_core`) — no
-name collision with this python distribution (`gigglebitch`).
+name collision with this python distribution (`gigglebitch`). two
+packages, similar names, zero identity theft.
 
 ## layout
 
@@ -72,7 +79,8 @@ name collision with this python distribution (`gigglebitch`).
 - `rust/gigglebitch-core/` — the rust core + standalone renderer
 - `rust-core-samples/` — py-vs-rust render pairs + glyph samples
 - `specs/` — design docs (dsl, subs + aliases, rust core, palettes)
-- `legacy-js-engine/` — the retired js renderer, kept for reference
+- `legacy-js-engine/` — the retired js renderer, kept for reference,
+  the way you keep a childhood photo: fondly, and never in production
 - `assets/demo-tower.webp` — the demo image the tests render
 - `capture_baseline.py` + `test_baseline.json` — the render baseline
   the tests prove byte-identical against
@@ -93,3 +101,5 @@ name collision with this python distribution (`gigglebitch`).
 
 the api halves of the hybrid tests live in the gigglebitch repo as
 `test_api_*.py`; the bot halves live in gigglebitch-bot/test_dsl.py.
+the test suite is a family split across three houses, and it visits
+on weekends.
