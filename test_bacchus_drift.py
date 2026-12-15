@@ -2,8 +2,10 @@
 
 `gigglebitch/declaration.json` is the authored artifact — the one
 place the dsl vocabulary is declared (bacchus-nauer spec §4/§5).
-`gigglebitch/_bacchus_tables.py` is generated from it by the
-bacchus-nauer go core and checked in; nobody edits it by hand.
+`gigglebitch/_bacchus_tables.py` and `gigglebitch/primitives.json`
+(the consumer-shaped registry payload, spec §4.12 — what the
+builder, the ide and the bot read) are generated from it by the
+bacchus-nauer go core and checked in; nobody edits them by hand.
 the copy at `bacchus-nauer/declarations/gigglebitch.json` in the
 bacchus-nauer repo is the fixture copy the kit's own conformance
 corpus runs against — the two files must stay byte-identical, and
@@ -17,13 +19,15 @@ checks:
   - when a bacchus binary is available (env BACCHUS_BIN, `bacchus`
     on PATH, or a sibling bacchus-nauer checkout with a go
     toolchain to build it from): regenerate into a temp dir and
-    diff — tables.py must come out byte-identical to the checked-in
-    _bacchus_tables.py. skipped, loudly, when no binary is found.
+    diff — tables.py and registry.json must come out byte-identical
+    to the checked-in _bacchus_tables.py and primitives.json.
+    skipped, loudly, when no binary is found.
 
 regeneration, when the declaration changes:
 
     bacchus generate gigglebitch/declaration.json <outdir>
     cp <outdir>/tables.py gigglebitch/_bacchus_tables.py
+    cp <outdir>/registry.json gigglebitch/primitives.json
 
 usage:  .venv/bin/python test_bacchus_drift.py
 exit 0 on all pass, 1 on any failure.
@@ -42,6 +46,7 @@ sys.path.insert(0, str(HERE))
 
 DECLARATION = HERE / "gigglebitch" / "declaration.json"
 TABLES = HERE / "gigglebitch" / "_bacchus_tables.py"
+PRIMITIVES = HERE / "gigglebitch" / "primitives.json"
 
 failures = []
 
@@ -94,6 +99,12 @@ def main():
     check("drift: declaration hash matches generated tables stamp",
           digest == stamped,
           f"declaration {digest} tables {stamped}")
+    import json
+    prim_stamp = json.loads(
+        PRIMITIVES.read_text(encoding="utf-8")).get("declaration_hash")
+    check("drift: declaration hash matches primitives.json stamp",
+          digest == prim_stamp,
+          f"declaration {digest} primitives {prim_stamp}")
 
     binary, tmp = find_bacchus()
     if binary is None:
@@ -111,12 +122,16 @@ def main():
                       gen.returncode == 0,
                       (gen.stdout + gen.stderr).strip())
                 if gen.returncode == 0:
-                    regenerated = (Path(outdir) / "tables.py").read_bytes()
-                    check("drift: regenerated tables.py is byte-identical "
-                          "to checked-in _bacchus_tables.py",
-                          regenerated == TABLES.read_bytes(),
-                          "" if regenerated == TABLES.read_bytes()
-                          else "regenerate and commit the result")
+                    for artifact, landed in (
+                            ("tables.py", TABLES),
+                            ("registry.json", PRIMITIVES)):
+                        regenerated = (Path(outdir) / artifact).read_bytes()
+                        check(f"drift: regenerated {artifact} is "
+                              f"byte-identical to checked-in "
+                              f"{landed.name}",
+                              regenerated == landed.read_bytes(),
+                              "" if regenerated == landed.read_bytes()
+                              else "regenerate and commit the result")
         finally:
             if tmp is not None:
                 shutil.rmtree(tmp, ignore_errors=True)

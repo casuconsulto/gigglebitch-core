@@ -23,7 +23,7 @@ omitting the blend means normal at 1.0. max 20 layers — a `use`
 counts as the layers it expands to.
 
 a percentage is checked after conversion against the parameter's
-documented range (the ranges in primitives.json), and so is every
+documented range, and so is every
 plain number — bare, fraction, or px — against the same table.
 60% and 0.6 are the same value and share the same fate: outside
 the range is a 400 naming the parameter, either way. only the
@@ -90,7 +90,6 @@ import difflib
 import json
 import re
 import random
-from pathlib import Path
 
 from gigglebitch.core import EFFECTS, Pipeline
 from gigglebitch.blend import BLENDS
@@ -144,8 +143,10 @@ def _slice_lines(lines, sl, sc, el, ec):
 # as _bacchus_tables.py (hash-stamped; test_bacchus_drift.py is
 # the guard). they used to be hand tables here, re-declaring what
 # primitives.json said in prose strings, with a cross-check test
-# policing the duplicate. the duplicate is gone; the declaration
-# is the one authored copy and these names are its projection.
+# policing the duplicate. both duplicates are gone: primitives.json
+# is itself generated now (the consumer-shaped registry payload,
+# bacchus-nauer spec §4.12), the declaration is the one authored
+# copy, and these names are its projection.
 # a hi of None means no cap — jitter, rotation and block_displace
 # blocks have none (oz's rule: let the user do whatever they want
 # as long as it doesn't break anything); a % is still checked to
@@ -194,10 +195,10 @@ _REGISTRY = None
 def _registry():
     """primitives.json, cached. None when the file cannot be found —
     the parser then validates names against the engine signatures
-    only, and skips enum-value checks. the registry ships as package
-    data (gigglebitch/primitives.json); a repo-root primitives.json
-    next to the package is the legacy fallback for a source checkout
-    that predates the split."""
+    only, and skips enum-value checks. the registry is generated
+    from declaration.json by bacchus-nauer (spec §4.12) and ships
+    as package data (gigglebitch/primitives.json); there is no
+    second copy to fall back to."""
     global _REGISTRY
     if _REGISTRY is None:
         try:
@@ -206,11 +207,7 @@ def _registry():
                 (_res.files("gigglebitch") / "primitives.json"
                  ).read_text(encoding="utf-8"))
         except Exception:
-            try:
-                path = Path(__file__).resolve().parent.parent / "primitives.json"
-                _REGISTRY = json.loads(path.read_text(encoding="utf-8"))
-            except Exception:
-                _REGISTRY = False
+            _REGISTRY = False
     return _REGISTRY or None
 
 

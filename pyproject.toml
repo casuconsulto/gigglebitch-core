@@ -6,9 +6,10 @@
 # name collision with this python distribution.
 #
 # package data: primitives.json (the dsl registry the parser and the
-# builder validate against), declaration.json (the authored
-# bacchus-nauer declaration the generated _bacchus_tables.py derives
-# from), and shipped_presets/*.glitch (the 69
+# builder validate against — generated from declaration.json by
+# bacchus-nauer, never hand-edited), declaration.json (the authored
+# bacchus-nauer declaration the generated _bacchus_tables.py and
+# primitives.json derive from), and shipped_presets/*.glitch (the 69
 # shipped presets the api seeds its global layer from, plus the 8
 # builtins in gigglebitch/presets.py — union 77, disjoint).
 

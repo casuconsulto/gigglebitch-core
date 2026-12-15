@@ -73,14 +73,17 @@ packages, similar names, zero identity theft.
   - `filters/` — `glitch.py`, `ascii.py`, `parity.py`
   - `presets.py` — the 8 builtin presets
   - `primitives.json` — the dsl registry (effects, blends, palettes,
-    detectors, keywords, ranges)
+    detectors, keywords, ranges), generated from `declaration.json`
+    by bacchus-nauer (the consumer-shaped registry payload, spec
+    §4.12; copy `registry.json` over it when regenerating), never
+    hand-edited
   - `declaration.json` — the authored bacchus-nauer declaration: the
     one place the dsl vocabulary is declared as data (29 prims, 71
     slots, 2 value-grammar hooks). the copy at
     `bacchus-nauer/declarations/gigglebitch.json` in the bacchus-nauer
     repo is the fixture copy its conformance corpus runs against;
     the two files must stay byte-identical (hash
-    `3702125133efd823`), enforced from this side by
+    `fcf7d562c3c6a128`), enforced from this side by
     `test_bacchus_drift.py`
   - `_bacchus_tables.py` — generated from `declaration.json` by the
     bacchus-nauer go core (`bacchus generate

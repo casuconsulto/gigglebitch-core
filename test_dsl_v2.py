@@ -468,41 +468,15 @@ def main():
         mean = float(out.mean())
         check(f"automata: {label}", lo <= mean <= hi, f"mean {mean:.3f}")
 
-    # ---- registry agrees with the generated parser tables ----
-    # PARAM_RANGES/PERCENT_PARAMS are generated from
-    # declaration.json now (bacchus-nauer); the hand-table
-    # duplicate this used to police is gone, and
-    # test_bacchus_drift.py owns the declaration<->tables hash
-    # check. primitives.json is still hand-maintained (its
-    # generated replacement is a different shape), so until it is
-    # generated too, this guards its range strings and % markers
-    # against the generated tables.
+    # ---- registry shape ----
+    # primitives.json is generated from declaration.json now (the
+    # consumer-shaped registry payload, bacchus-nauer spec §4.12),
+    # and test_bacchus_drift.py owns the regenerate-and-diff check.
+    # the %/range cross-checks that used to live here policed the
+    # hand copy against the generated parser tables; with both
+    # sides generated from one declaration they were a tautology,
+    # so they are deleted, not retargeted.
     reg = json.loads((HERE / "gigglebitch" / "primitives.json").read_text())
-    from gigglebitch.dsl import PERCENT_PARAMS  # noqa: E402
-    reg_percent = {(fx["name"], p["name"]) for fx in reg["effects"]
-                   for p in fx["params"] if p.get("percent")}
-    dsl_percent = {(fx, p) for fx, ps in PERCENT_PARAMS.items() for p in ps}
-    check("registry: % markers match generated parser table", reg_percent == dsl_percent,
-          f"registry-only {reg_percent - dsl_percent} parser-only {dsl_percent - reg_percent}")
-    import re as _re  # noqa: E402
-    from gigglebitch.dsl import PARAM_RANGES  # noqa: E402
-
-    def _reg_range(s):
-        m = _re.match(r"^(-?[\d.]+) to (-?[\d.]+)$", s)
-        if m:
-            return (float(m.group(1)), float(m.group(2)))
-        m = _re.match(r"^(-?[\d.]+) and up", s)
-        if m:
-            return (float(m.group(1)), None)
-        return None
-
-    reg_ranges = {(fx["name"], p["name"]): _reg_range(p["range"])
-                  for fx in reg["effects"] for p in fx["params"] if p.get("range")}
-    dsl_ranges = {(fx, pn): (float(lo), float(hi) if hi is not None else None)
-                  for fx, ps in PARAM_RANGES.items()
-                  for pn, (lo, hi) in ps.items()}
-    check("registry: ranges match generated parser table", reg_ranges == dsl_ranges,
-          f"mismatch {[k for k in set(reg_ranges) | set(dsl_ranges) if reg_ranges.get(k) != dsl_ranges.get(k)]}")
     check("registry: dsl_syntax is the new syntax",
           "layer <effect>" in reg["dsl_syntax"] and "param=value" not in reg["dsl_syntax"]
           and "| blend" not in reg["dsl_syntax"], "")
