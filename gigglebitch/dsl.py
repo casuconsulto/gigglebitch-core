@@ -268,13 +268,20 @@ def _suggest(word, candidates):
 
 class DslError(ValueError):
     """one parse error, with its position. format() is the
-    file:line:col form the ide and the bot print."""
+    file:line:col form the ide and the bot print. code is the
+    stable machine code (bacchus-nauer spec §6.6 — codes are api,
+    message text may improve freely): the fixture families are
+    classified at their raise sites (unknown-prim,
+    unknown-parameter, unknown-enum-value, unknown-reference,
+    out-of-range, duplicate-definition); anything not yet
+    classified carries the generic "dsl-error"."""
 
-    def __init__(self, message, line, col=1):
+    def __init__(self, message, line, col=1, code="dsl-error"):
         super().__init__(message)
         self.message = message
         self.line = line
         self.col = col
+        self.code = code
 
     def format(self):
         return f"dsl:{self.line}:{self.col}: {self.message}"
@@ -456,7 +463,7 @@ def _check_range(f, what, line, col, rng):
     if f < lo or (hi is not None and f > hi):
         hi_txt = f" to {hi}" if hi is not None else " and up"
         raise DslError(f"{what} is {f:g}, outside its range {lo}{hi_txt}",
-                       line, col)
+                       line, col, code="out-of-range")
 
 
 def _parse_number(tok, what, line, col, percent_range=None, allow_px=False,
@@ -482,7 +489,8 @@ def _parse_number(tok, what, line, col, percent_range=None, allow_px=False,
         if f < lo or (hi is not None and f > hi):
             hi_txt = f" to {hi}" if hi is not None else " and up"
             raise DslError(f"{what} is {tok}, outside its range "
-                           f"{lo}{hi_txt}", line, col)
+                           f"{lo}{hi_txt}", line, col,
+                           code="out-of-range")
         return f
     if tok.endswith("px"):
         if not allow_px:
@@ -601,7 +609,7 @@ def _parse_fade(tokens, i, lineno):
         msg = f"unknown blend {blend!r} — expected one of {', '.join(sorted(BLENDS))}"
         if sugg:
             msg += f"; did you mean `{sugg}`?"
-        raise DslError(msg, lineno, bcol)
+        raise DslError(msg, lineno, bcol, code="unknown-enum-value")
     opacity = None
     j = i + 2
     if j < len(tokens) and tokens[j][0] not in ("as",):
@@ -1020,7 +1028,7 @@ class _Parser:
                 if layer.name in self.named:
                     self.errors.append(DslError(
                         f"layer name {layer.name!r} is already defined",
-                        lineno, 1))
+                        lineno, 1, code="duplicate-definition"))
                     continue
                 self.named[layer.name] = layer
             self.layers.append(layer)
@@ -1129,7 +1137,8 @@ class _Parser:
         if (name in self.named or name in self.subs
                 or name in self.aliases):
             self.errors.append(DslError(
-                f"name {name!r} is already defined", lineno, ncol))
+                f"name {name!r} is already defined", lineno, ncol,
+                code="duplicate-definition"))
             return
         if not closed:
             self.errors.append(DslError(
@@ -1205,7 +1214,7 @@ class _Parser:
                         or layer.name in self.aliases):
                     self.errors.append(DslError(
                         f"name {layer.name!r} is already defined",
-                        blineno, 1))
+                        blineno, 1, code="duplicate-definition"))
                     continue
                 self._body["local"][layer.name] = layer
             template.append(layer)
@@ -1345,7 +1354,8 @@ class _Parser:
         if (name in self.named or name in self.subs
                 or name in self.aliases):
             self.errors.append(DslError(
-                f"name {name!r} is already defined", lineno, ncol))
+                f"name {name!r} is already defined", lineno, ncol,
+                code="duplicate-definition"))
             return None
         if lines is None:
             lines = {lineno + k: ln
@@ -1388,7 +1398,7 @@ class _Parser:
                                f"{', '.join(sorted(specs))}")
                         if sugg:
                             msg += f"; did you mean `{sugg}`?"
-                        raise DslError(msg, pline, pcol)
+                        raise DslError(msg, pline, pcol, code="unknown-parameter")
                     if tok in params:
                         raise DslError(
                             f"parameter {tok!r} appears twice in "
@@ -1415,7 +1425,7 @@ class _Parser:
                                f"expected one of {', '.join(sorted(specs))}")
                         if sugg:
                             msg += f"; did you mean `{sugg}`?"
-                        raise DslError(msg, lineno, col)
+                        raise DslError(msg, lineno, col, code="unknown-parameter")
                     if tok in params:
                         raise DslError(
                             f"parameter {tok!r} appears twice in alias {name}",
@@ -1524,7 +1534,7 @@ class _Parser:
                    f"{', '.join(sorted(BLENDS))}")
             if sugg:
                 msg += f"; did you mean `{sugg}`?"
-            raise DslError(msg, bline, bcol)
+            raise DslError(msg, bline, bcol, code="unknown-enum-value")
         return btok
 
     def _parse_fade_ctx(self, tokens, i, lineno):
@@ -1604,7 +1614,7 @@ class _Parser:
                        f"{', '.join(values)}, got {vtok!r}")
                 if sugg:
                     msg += f"; did you mean `{sugg}`?"
-                raise DslError(msg, vline, vcol)
+                raise DslError(msg, vline, vcol, code="unknown-enum-value")
         return _parse_value(vtok, self._rng_for_values(), effect, param,
                             spec, vline, vcol)
 
@@ -1643,7 +1653,7 @@ class _Parser:
                    f"got {mtok!r}")
             if sugg:
                 msg += f"; did you mean `{sugg}`?"
-            raise DslError(msg, mline, mcol)
+            raise DslError(msg, mline, mcol, code="unknown-enum-value")
         return ParamValue(mtok, mtok)
 
     def _resolve_fill(self, desc, tok, lineno, col, owner):
@@ -1681,7 +1691,8 @@ class _Parser:
                        f"{', '.join(values)}, got {tok!r}")
                 if sugg:
                     msg += f"; did you mean `{sugg}`?"
-                raise DslError(msg, lineno, col)
+                raise DslError(msg, lineno, col,
+                               code="unknown-enum-value")
         return _parse_value(tok, self._rng_for_values(), desc["effect"], param, spec,
                             lineno, col, display=f"{owner} {param}")
 
@@ -2285,7 +2296,8 @@ class _Parser:
             text = self.preset_resolver(name)
             if text is None:
                 sugg = None
-                raise DslError(f"unknown preset {name!r}", lineno, col)
+                raise DslError(f"unknown preset {name!r}", lineno, col,
+                               code="unknown-reference")
             sub = _Parser(seed=0, preset_resolver=self.preset_resolver)
             # the nested preset resolves its own named layers in its
             # own namespace; its ranges roll from the same stream so
@@ -2319,7 +2331,7 @@ class _Parser:
             msg = f"unknown layer {name!r} — define it first with as {name}"
             if sugg:
                 msg += f"; did you mean `{sugg}`?"
-            raise DslError(msg, lineno, col)
+            raise DslError(msg, lineno, col, code="unknown-reference")
         kind, target = resolved
         if kind == "sub":
             raise DslError(
@@ -2395,7 +2407,8 @@ class _Parser:
                        f"expected one of {', '.join(sorted(specs))}")
                 if sugg:
                     msg += f"; did you mean `{sugg}`?"
-                raise DslError(msg, lineno, col)
+                raise DslError(msg, lineno, col,
+                               code="unknown-parameter")
             if tok in params:
                 raise DslError(f"parameter {tok!r} appears twice on one "
                                f"layer", lineno, col)
@@ -2533,7 +2546,7 @@ class _Parser:
                            f"of {', '.join(sorted(EFFECTS))}")
                     if sugg:
                         msg += f"; did you mean `{sugg}`?"
-                    raise DslError(msg, lineno, rest[0][2])
+                    raise DslError(msg, lineno, rest[0][2], code="unknown-prim")
             if effect in self.aliases and effect not in EFFECTS:
                 # name-first alias form: layer <name> as <alias> ...
                 # (an effect name stays an effect layer — §1.3).
@@ -2597,7 +2610,7 @@ class _Parser:
                f"layer ... as {first}")
         if sugg:
             msg += f"; did you mean `{sugg}`?"
-        raise DslError(msg, lineno, fcol)
+        raise DslError(msg, lineno, fcol, code="unknown-reference")
 
     def _parse_effect_layer(self, tokens, i, effect, name, lineno,
                             stack, layer_keyword, lines):
@@ -2649,7 +2662,8 @@ class _Parser:
                            f"expected one of {', '.join(sorted(specs))}")
                     if sugg:
                         msg += f"; did you mean `{sugg}`?"
-                    raise DslError(msg, pline, pcol)
+                    raise DslError(msg, pline, pcol,
+                                   code="unknown-parameter")
                 if tok in params:
                     raise DslError(
                         f"parameter {tok!r} appears twice on one layer",
@@ -2782,7 +2796,7 @@ class _Parser:
                    f"expected one of {', '.join(sorted(specs))}")
             if sugg:
                 msg += f"; did you mean `{sugg}`?"
-            raise DslError(msg, tline, col)
+            raise DslError(msg, tline, col, code="unknown-parameter")
         self._check_cap(1, lineno, tokens[0][2])
         return Layer(kind="effect", effect=effect, params=params,
                      name=name, fade_blend=fade_blend,
