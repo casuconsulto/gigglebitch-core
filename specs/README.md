@@ -1,9 +1,13 @@
 # gigglebitch specs
 
-design specs — discussion documents, not implementation. no code has been written
-against any spec in this directory. each spec leads with a tl;dr, grounds every
-claim about the current engine in the code it cites (file paths, actual behaviour,
-no invented params), and ends with open questions for oz.
+design specs — discussion documents first, implementation second.
+as of 2026-12-15 every spec in this directory has been built (dsl
+v2, paren form, subs/aliases, rust core, jitter, set-palettes) or
+applied (param-range audit); each spec's header carries its status
+and the body stays as the design record. each spec leads with a
+tl;dr, grounds every claim about the engine in the code it cites
+(file paths, actual behaviour, no invented params), and ends with
+open questions for oz.
 
 ## the specs
 
@@ -32,14 +36,15 @@ no invented params), and ends with open questions for oz.
   `DslNumberSpan` precedent), live `file:line:col` validation, hover docs,
   go-to-definition, compile-and-preview, one model two views with the
 - [`param-range-audit.md`](param-range-audit.md) — parameter range audit, not a
-  spec: every param on all 18 effects, physical vs arbitrary bounds, with
-  benchmarks and a shipped-preset compatibility check. oz's principle: if
-  something accepts % it accepts 0–1, period. recommends 24 range changes
-  (the nine %-params to 0–1, plus widenings elsewhere), finds 13 of 27
-  ranges already violated by the shipped presets, and flags that plain
-  floats are unchecked while % is checked. proposal only — nothing applied.
-  graphical controls. v1 stays forever; v2 presets carry a `version 2`
-  first line; conversion is explicit and one-way.
+  spec: every param on all 18 effects (the count when it was
+  written; 29 now), physical vs arbitrary bounds, with benchmarks
+  and a shipped-preset compatibility check. oz's principle: if
+  something accepts % it accepts 0–1, period. recommends 24 range
+  changes (the nine %-params to 0–1, plus widenings elsewhere),
+  finds 13 of 27 ranges already violated by the shipped presets,
+  and flags that plain floats are unchecked while % is checked.
+  **applied Dec 5, 2026** — all 24 changes live in the registry +
+  parser (see the audit's own header).
 
 - [`paren-form-layer-optional.md`](paren-form-layer-optional.md) —
   the `layer` keyword becomes optional and filters can be written
@@ -84,12 +89,17 @@ param is a v2 grammar question as much as an engine one.
   `validate_dsl`); the engine constructors do not enforce the ranges in
   `primitives.json`. any new range that is meant to be a hard limit needs
   enforcing at the API/builder layer.
-- percentages are shipped in v1 (2026-12-05): a `%` after a number means /100
-  on the 10 float parameters whose scale is a fraction, plus blend opacity,
-  range-checked after conversion against the documented range — enforced in
-  the parser (`gigglebitch/dsl.py`, `PERCENT_PARAMS`), not in the engine
-  constructors. v2 keeps `%` and preserves the written form.
-- [`harness-accounting-design.md`](harness-accounting-design.md) — per-model +
+- percentages (shipped 2026-12-05): a `%` after a number means
+  /100 on the 15 float parameters whose scale is a fraction, plus
+  blend opacity, range-checked after conversion against the
+  documented range — enforced in the parser (`gigglebitch/dsl.py`,
+  `PERCENT_PARAMS`), not in the engine constructors. the written
+  form is preserved (`50%` serialises back as `50%`). there is no
+  version marker and no v1/v2 split in the shipped dsl — a
+  `version 2` first line is rejected.
+- `harness-accounting-design.md` — **lives in the gigglebitch-api
+  repo** (`specs/harness-accounting-design.md` there), not here;
+  listed because the builder is its heaviest caller. per-model +
   per-caller accounting for the 343-harness, design only, for oz to build.
   `/usage` gains `by_model` (requested → served pairs, with a substitution
   count) and `by_caller` (keyed by user). corrects three wrong assumptions:
@@ -150,11 +160,11 @@ param is a v2 grammar question as much as an engine one.
   tower, the rust path is 10–31% cheaper than the python float32
   build (e.g. bureaucrat full-res 390 → 277 MB), not 2–4×. see
   `rust-core-samples/` for the triage table and glyph samples.
-- custom palettes are already built: named palettes saved like presets in sqlite,
-  layers user > server > global, validated 2–16 characters in
-  `server.py` (`validate_palette_chars`), injected into the engine's `PALETTES`
-  dict for the duration of a render. the set-palettes spec proposes raising that
-  cap to 64 and needs no schema change.
+- custom palettes are built: named palettes saved like presets in
+  sqlite, layers user > server > global, validated 2–64 characters
+  in the api's `server.py` (`validate_palette_chars` — the
+  set-palettes cap raise shipped with palette modes), resolved
+  characters handed to the engine explicitly per render.
 
 ## open questions across both specs (each spec has its own list too)
 
