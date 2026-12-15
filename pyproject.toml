@@ -6,7 +6,9 @@
 # name collision with this python distribution.
 #
 # package data: primitives.json (the dsl registry the parser and the
-# builder validate against) and shipped_presets/*.glitch (the 69
+# builder validate against), declaration.json (the authored
+# bacchus-nauer declaration the generated _bacchus_tables.py derives
+# from), and shipped_presets/*.glitch (the 69
 # shipped presets the api seeds its global layer from, plus the 8
 # builtins in gigglebitch/presets.py — union 77, disjoint).
 
@@ -30,4 +32,4 @@ include = ["gigglebitch", "gigglebitch.filters"]
 namespaces = true
 
 [tool.setuptools.package-data]
-gigglebitch = ["primitives.json", "shipped_presets/*.glitch"]
+gigglebitch = ["primitives.json", "declaration.json", "shipped_presets/*.glitch"]

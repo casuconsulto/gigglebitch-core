@@ -74,6 +74,19 @@ packages, similar names, zero identity theft.
   - `presets.py` — the 8 builtin presets
   - `primitives.json` — the dsl registry (effects, blends, palettes,
     detectors, keywords, ranges)
+  - `declaration.json` — the authored bacchus-nauer declaration: the
+    one place the dsl vocabulary is declared as data (29 prims, 71
+    slots, 2 value-grammar hooks). the copy at
+    `bacchus-nauer/declarations/gigglebitch.json` in the bacchus-nauer
+    repo is the fixture copy its conformance corpus runs against;
+    the two files must stay byte-identical (hash
+    `3702125133efd823`), enforced from this side by
+    `test_bacchus_drift.py`
+  - `_bacchus_tables.py` — generated from `declaration.json` by the
+    bacchus-nauer go core (`bacchus generate
+    gigglebitch/declaration.json <outdir>`, copy `tables.py` over
+    it); checked in with the declaration hash stamped in, never
+    hand-edited. `dsl.py` reads its range/%/px tables from here
   - `shipped_presets/*.glitch` — the 69 shipped presets
   - `_rust.py` — the rust shim: flag, sidecar client, fallback chain
 - `rust/gigglebitch-core/` — the rust core + standalone renderer
@@ -94,6 +107,7 @@ packages, similar names, zero identity theft.
 .venv/bin/python test_subs.py    # subs + args
 .venv/bin/python test_paren.py    # paren form + layer-optional
 .venv/bin/python test_dsl_v2.py    # parser, converter, baseline proof
+.venv/bin/python test_bacchus_drift.py  # declaration hash + generated tables drift
 .venv/bin/python test_memory.py    # determinism, automata, simd dispatch
 .venv/bin/python test_rust.py      # in-process rust core (needs the extension built)
 .venv/bin/python test_sidecar.py   # standalone renderer (needs the release binary)
