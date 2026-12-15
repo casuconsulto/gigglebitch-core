@@ -1,6 +1,8 @@
 # locational jitter for `ascii` / `ghost_ascii`
 
-**status:** design spec, discussion document. no code has been written against it.
+**status:** built — `jitter` / `jitter_dist` / `rotation` params
+are on `ascii` + `ghost_ascii` in the registry and engine. the
+text below is the design record as written.
 **companion spec:** `set-palettes-density-ordered.md` — a different axis of the same
 effects (how a character is *chosen*); this spec is about *where* the chosen character
 is drawn. the two compose: a jittered render can use a ramp palette, a density-ordered

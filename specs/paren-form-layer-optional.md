@@ -1,7 +1,9 @@
 # paren form + optional `layer` — DSL spec
 
-written Dec 5, 2026, from oz's decisions that day. this is a design
-spec, not an implementation: no code has been written against it.
+written Dec 5, 2026, from oz's decisions that day. **status:
+built** — paren form + optional `layer` are in the parser
+(`gigglebitch/dsl.py`), covered by `test_paren.py`. the text below
+is the design record as written.
 it covers two changes that land together because they are one
 grammar change — the `layer` keyword becomes optional, and a filter
 can be written in a parenthesised, programmatic form. both are

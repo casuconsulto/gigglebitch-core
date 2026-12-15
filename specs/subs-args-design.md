@@ -1,8 +1,10 @@
 # subs + aliases — design spec
 
 oz approved writing this spec Dec 5, 2026 21:13 CST ("yeah" to
-writing it, after the design settled in discussion). design only —
-no code has been written against it. it **supersedes**
+writing it, after the design settled in discussion). **status:
+built** — subs + aliases are in the parser (`gigglebitch/dsl.py`),
+covered by `test_subs.py`; `block` errors with a pointer to `sub`.
+the text below is the design record as written. it **supersedes**
 `blocks-aliases-design.md` (the block + `?`-placeholder design,
 built and deployed Dec 5, 2026): the implementation is replaced,
 not extended — the old spec stays in git history, and §7 says how

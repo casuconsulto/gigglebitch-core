@@ -1,6 +1,9 @@
 # set-palettes / density-ordered palettes
 
-**status:** design spec, discussion document. no code has been written against it.
+**status:** built — `palette_mode` (`ramp` / `density` / `second`
+/ `bag`) is on `ascii` + `ghost_ascii` in the registry and engine,
+with `palette <name> mode <mode>` on the line. the text below is
+the design record as written.
 **companion spec:** `ascii-locational-jitter.md` — a different axis of the same
 effects (where a glyph is *drawn*); this spec is about *which* glyph is chosen
 and what constrains that choice. the two compose: a density-ordered palette can

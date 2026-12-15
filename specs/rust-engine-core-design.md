@@ -1,7 +1,10 @@
 # rust engine core for gigglebitch — design
 
-**status:** design only. no code has been written against this spec. no Rust
-code, no engine changes, no deploys.
+**status:** built Dec 5, 2026 — the crate lives in
+`rust/gigglebitch-core/`, behind `GIGGLE_RUST_CORE=1` (default
+python; cutover is oz's call). see `specs/README.md` for the
+measured memory outcome vs this design's target. the text below
+is the design record as written.
 
 **tl;dr:** rewrite the memory-intensive pixel loop in Rust (one crate,
 `gigglebitch-core`, PyO3 bindings) and keep everything else in Python:
