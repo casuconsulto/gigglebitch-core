@@ -28,15 +28,17 @@ plain number — bare, fraction, or px — against the same table.
 60% and 0.6 are the same value and share the same fate: outside
 the range is a 400 naming the parameter, either way. only the
 float parameters whose natural scale is a fraction accept % — they
-are listed in PERCENT_PARAMS below, and the registry carries the
-same `"percent": true` marker (test_builder.py checks the two
-agree, and that PARAM_RANGES agrees with the registry too).
+are the PERCENT_PARAMS below. both tables are generated:
+declaration.json is the authored artifact (bacchus-nauer),
+_bacchus_tables.py is derived from it and hash-stamped, and
+test_bacchus_drift.py fails if the two drift. there is no second
+hand copy left to cross-check.
 % is not accepted on int, enum, bool, pixel, frequency or angle
 parameters, or with a space (50 % is an error: the lone % token is
 a malformed value, not a percentage).
 
-the ranges are honest now (Dec 4, 2026 range audit): the ten
-%-params take 0–1, the other float and int ranges were widened to
+the ranges are honest now (Dec 4, 2026 range audit): the
+%-params mostly take 0–1, the other float and int ranges were widened to
 what the code actually does, and the two genuine guards kept are
 voronoi cells (4–20, memory) and ascii cell (floor 4, per-glyph
 loop cost). jitter and rotation have no cap — anything that does
@@ -137,78 +139,53 @@ def _slice_lines(lines, sl, sc, el, ec):
     parts.append(by_line[el][:ec - 1])
     return "\n".join(parts)
 
-# parameters that take a px unit (lengths in pixels). a px suffix on
-# any other parameter is an error, e.g. bands 12px.
-PX_PARAMS = {"cell", "wavelength", "window", "shift", "max_gap", "radius"}
-
-# every parameter with a documented range, primitives.json.
-# the parser checks every plain number (bare, fraction, px) and
-# every % value against this table. a hi of None means no cap —
-# jitter, rotation and block_displace blocks have none (oz's rule:
-# let the user do whatever they want as long as it doesn't break
-# anything); a % is still checked to be >= 0. the two deliberate
-# guards are voronoi cells (4–20, memory: a 60-cell float32 distance
-# array at 1920x1280 is ~0.6 GB) and ascii cell (floor 4, per-glyph loop).
-# blocks measured Dec 5, 2026: one slice-copy per block, memory flat
+# the vocabulary tables — ranges, % acceptance, px units — are
+# generated from declaration.json by bacchus-nauer and checked in
+# as _bacchus_tables.py (hash-stamped; test_bacchus_drift.py is
+# the guard). they used to be hand tables here, re-declaring what
+# primitives.json said in prose strings, with a cross-check test
+# policing the duplicate. the duplicate is gone; the declaration
+# is the one authored copy and these names are its projection.
+# a hi of None means no cap — jitter, rotation and block_displace
+# blocks have none (oz's rule: let the user do whatever they want
+# as long as it doesn't break anything); a % is still checked to
+# be >= 0. the two deliberate guards are voronoi cells (4-20,
+# memory: a 60-cell float32 distance array at 1920x1280 is
+# ~0.6 GB) and ascii cell (floor 4, per-glyph loop). blocks
+# measured Dec 5, 2026: one slice-copy per block, memory flat
 # (176 MB at 1200px, 381 MB at 1920px) and time linear and small
 # (~0.05 ms/block at 1200px) up to 10000 blocks, so no cap earns
 # its keep there; the 60 s render timeout is the backstop.
-# test_builder.py asserts this table agrees with the registry.
-PARAM_RANGES = {
-    "channel_shift": {"amount": (0.0, 1.0)},
-    "scanline": {"bands": (1, 100)},
-    "jpeg_corrupt": {"hits": (1, 100)},
-    "ascii": {"cell": (4, 20), "jitter": (0.0, None),
-              "rotation": (0.0, None), "font_size": (4, 64)},
-    "ghost_ascii": {"cell": (4, 20), "dim": (0.0, 1.0),
-                    "glyph_opacity": (0.0, 1.0), "jitter": (0.0, None),
-                    "rotation": (0.0, None), "font_size": (4, 64)},
-    "pixel_sort": {"thresh": (0, 255)},
-    "block_displace": {"blocks": (1, None)},
-    "channel_smear": {"window": (1, 200), "channel": (0, 2)},
-    "dither": {"levels": (2, 16)},
-    "feedback": {"gens": (1, 12), "decay": (0.0, 1.0), "shift": (0, 32)},
-    "sine_warp": {"amp": (0.0, 1.0), "wavelength": (5, 2000)},
-    "moire": {"amp": (0.0, 1.0), "freq": (0.0, 1.0), "angle": (0.0, 6.28)},
-    "voronoi_shatter": {"cells": (4, 20), "max_shift": (0.0, 1.0)},
-    "automata": {"iterations": (1, 30), "thresh": (0.0, 1.0),
-                 "density": (0.0, 1.0)},
-    "chroma_drift": {"buckets": (1, 16), "drift": (0.0, 1.0)},
-    "bit_plane": {"plane": (0, 7)},
-    "row_echo": {"echoes": (1, 30), "max_gap": (1, 200)},
-    "blur": {"radius": (0.0, None), "angle": (0, 360)},
-    "edges": {"threshold": (0.0, 1.0)},
-    "pixelate": {"size": (1, 64)},
-    "rotate": {"turns": (0, 3)},
-    "lcd": {"copies": (2, 8), "offset": (0.0, 0.2)},
-    "polygon": {"segments": (3, 12)},
-    "noise": {"amount": (0.0, 1.0)},
-    "scan": {"band": (8, 512), "length": (0, 512), "angle": (0, 360)},
-}
+from gigglebitch._bacchus_tables import (  # noqa: E402
+    PARAM_RANGES as _GENERATED_PARAM_RANGES,
+    PERCENT_PARAMS as _GENERATED_PERCENT_PARAMS,
+    PX_PARAMS,
+    SLOT_SPECS as _SLOT_SPECS,
+)
 
-# % acceptance: effect -> {param: (lo, hi or None for no cap)}.
-# derived from PARAM_RANGES above, so the % table and the plain
-# table can never disagree with each other — and both are checked
-# against primitives.json by test_builder.py. only the float
-# parameters whose natural scale is a fraction accept %.
-_PERCENT_ACCEPTING = {
-    "channel_shift": ["amount"],
-    "ghost_ascii": ["dim", "glyph_opacity", "jitter"],
-    "feedback": ["decay"],
-    "sine_warp": ["amp"],
-    "moire": ["amp"],
-    "voronoi_shatter": ["max_shift"],
-    "automata": ["thresh", "density"],
-    "chroma_drift": ["drift"],
-    "ascii": ["jitter"],
-    "edges": ["threshold"],
-    "lcd": ["offset"],
-    "noise": ["amount"],
-}
-PERCENT_PARAMS = {
-    fx: {p: PARAM_RANGES[fx][p] for p in ps}
-    for fx, ps in _PERCENT_ACCEPTING.items()
-}
+
+def _spelled_bounds(ranges):
+    """generated bounds are floats throughout; spell them by slot
+    type (int slots get int bounds) so range errors read exactly
+    as they did from the hand tables — `bands is 0, outside its
+    range 1 to 100`, not `1.0 to 100.0`. values are unchanged;
+    only the bound spelling in messages is pinned."""
+    out = {}
+    for fx, params in ranges.items():
+        out[fx] = {}
+        for param, (lo, hi) in params.items():
+            conv = int if _SLOT_SPECS[fx][param]["type"] == "int" else float
+            out[fx][param] = (conv(lo), conv(hi) if hi is not None else None)
+    return out
+
+
+PARAM_RANGES = _spelled_bounds(_GENERATED_PARAM_RANGES)
+PERCENT_PARAMS = _spelled_bounds(_GENERATED_PERCENT_PARAMS)
+
+# blend opacity is not a slot of any prim — it belongs to the
+# trailing blend/fade clause — so the declaration does not carry
+# its range and this one stays hand-written. if the declaration
+# ever grows trailing-clause slot ranges, this moves there.
 BLEND_OPACITY_RANGE = (0.0, 1.0)
 
 _REGISTRY = None
